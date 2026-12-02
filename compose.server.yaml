@@ -1,0 +1,23 @@
+# Combine with compose.yaml on the server. FINANZEN_DOMAIN must resolve to it.
+services:
+  https:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      FINANZEN_DOMAIN: ${FINANZEN_DOMAIN:?Set FINANZEN_DOMAIN to your public hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - https-data:/data
+      - https-config:/config
+    networks: [finanzen]
+
+volumes:
+  https-data:
+  https-config:
