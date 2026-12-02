@@ -11,6 +11,8 @@ from .models import BudgetView, BudgetWrite, Recommendation, WeeklyReport
 from .repository import BudgetRepository
 
 
+import utils.transport
+import utils.session
 def create_app(database_path: str | None = None, database_url: str | None = None):
     repository = BudgetRepository(database_path or os.getenv("BUDGET_DB_PATH", "data/budgets.db"),
                                   database_url or (os.getenv("BUDGET_DATABASE_URL") if database_path is None else None))

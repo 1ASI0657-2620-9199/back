@@ -10,6 +10,79 @@ docker compose up -d --build --wait --wait-timeout 240
 Panel: **http://127.0.0.1:8080**. No se necesita Python o Node en el equipo para
 arrancar los contenedores. Se construyen las imágenes desde el código local.
 
+## Servidor permanente con HTTPS
+
+El servidor utiliza el mismo stack de cuatro APIs, Nginx y Kafka. El archivo
+`compose.server.yaml` añade Caddy como entrada HTTPS, con sus certificados en
+volúmenes persistentes. La aplicación queda disponible mientras el servidor
+está encendido, independientemente de las laptops del equipo.
+
+### Preparación del servidor
+
+1. Disponer de un servidor con Docker Engine y Docker Compose, y un hostname
+   público cuyos registros DNS A/AAAA apunten al servidor.
+2. Permitir los puertos TCP 80 y 443 en el firewall del servidor/proveedor.
+   HTTPS también publica UDP 443 para HTTP/3.
+3. Clonar `back` y `front` como carpetas hermanas y seleccionar las revisiones
+   de `main` que se desplegarán.
+4. Desde `back`, copiar `deploy/server.env.example` a `.env` en el servidor y
+   definir `FINANZEN_DOMAIN` con el hostname real, sin `https://` ni rutas.
+   Conservar la configuración existente si el servidor ya tiene un `.env`.
+
+Con el DNS configurado, desde `back` en el servidor:
+
+~~~bash
+docker compose -f compose.yaml -f compose.server.yaml config --quiet
+docker compose -f compose.yaml -f compose.server.yaml up -d --build --wait --wait-timeout 300
+docker compose -f compose.yaml -f compose.server.yaml ps --all
+~~~
+
+El panel se abre mediante `https://HOSTNAME_CONFIGURADO`. Caddy obtiene y renueva
+el certificado automáticamente cuando el hostname apunta al servidor y los
+puertos necesarios son accesibles. El panel, las cuatro APIs, Swagger y los
+health checks se sirven bajo el mismo origen.
+
+El acceso público entra por Caddy. Nginx conserva su publicación local en el
+puerto 8080 y Kafka conserva su listener local en 9092; las APIs se comunican por
+la red interna de Docker. Los cinco volúmenes originales conservan los datos de
+cada servicio y Kafka. `https-data` conserva certificados y `https-config` la
+configuración de Caddy.
+
+### Verificación y cuenta del profesor
+
+Desde una computadora distinta al servidor, con Python instalado:
+
+~~~bash
+python scripts/verificar_despliegue_publico.py https://HOSTNAME_CONFIGURADO
+~~~
+
+El verificador comprueba TLS, el panel y los cuatro servicios: health, Kafka,
+trabajadores activos, OpenAPI y Swagger. Conserva las respuestas en
+`reports/deployment/public-verification.json`. Después se comprueba en el
+navegador el flujo gasto → presupuesto → alerta y una lectura de consumo.
+
+Para preparar datos ficticios en esa instancia:
+
+~~~bash
+python scripts/preparar_demostracion.py --base-url https://HOSTNAME_CONFIGURADO --completa
+~~~
+
+El comando imprime la identidad de demostración para seleccionarla en Cuenta
+demo. El profesor accede al panel desde su navegador; no necesita Docker. La
+instancia del servidor tiene sus propios volúmenes, separados de los de la
+laptop.
+
+### Datos y reinicios
+
+Configurar Docker para iniciar con el servidor y conservar los volúmenes durante
+las actualizaciones. Los servicios usan `restart: unless-stopped`. Las copias de
+seguridad deben incluir las bases de los cuatro servicios y la configuración
+del despliegue. Para actualizar el código se utiliza nuevamente el comando
+`up -d --build` con ambos archivos Compose.
+
+Referencias: [HTTPS automático de Caddy](https://caddyserver.com/docs/automatic-https)
+y [publicación de puertos Docker](https://docs.docker.com/engine/network/port-publishing/).
+
 ## Servicios y datos
 
 | Servicio | Responsabilidad | Persistencia propia |
