@@ -10,6 +10,13 @@ se normalizan y almacenan separadas de los movimientos financieros.
 
 ## Ejecutar con Docker y Kafka
 
+Aplicación pública en Azure: **https://finanzen-2620-9199.eastus2.cloudapp.azure.com/**.
+El despliegue ejecuta las cuatro APIs y Kafka en contenedores separados.
+[Configuración Azure y operación](deploy/azure/README.md).
+[Colección de pruebas cloud](postman/FinanZen-Cloud-Evidence.postman_collection.json).
+Los Swagger públicos se encuentran en `/services/financial/docs`,
+`/services/budgets/docs`, `/services/notifications/docs` y `/services/devices/docs`.
+
 Con Docker Desktop/Engine y Compose disponibles, desde back/:
 
 ~~~powershell
