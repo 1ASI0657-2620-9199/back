@@ -21,11 +21,6 @@ y Apache Kafka, con cinco volúmenes separados. [Guía de ejecución, DLQs,
 pruebas y recuperación](DOCKER.md). El modo local sin Docker también se conserva
 para desarrollo rápido y pruebas.
 
-Para alojar el stack en un servidor independiente con HTTPS, utilizar
-`compose.yaml` junto con `compose.server.yaml` y configurar `FINANZEN_DOMAIN`.
-La [guía del servidor](DOCKER.md#servidor-permanente-con-https) incluye DNS,
-arranque y verificación desde otra computadora.
-
 Para una presentación, `scripts/iniciar_demostracion.cmd` inicia el stack y abre
 el navegador. Con el stack activo, `python scripts/preparar_demostracion.py`
 crea una cuenta nueva para el recorrido en vivo; añadir `--completa` crea otra
