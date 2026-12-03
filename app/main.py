@@ -11,6 +11,8 @@ from .models import HealthResponse, MonthlySummary, TransactionCreate, Transacti
 from .repository import FinancialRecordsRepository, IdempotencyConflictError
 from .kafka_transport import broker_lifespan, broker_status
 
+import utils.transport
+import utils.session
 MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 

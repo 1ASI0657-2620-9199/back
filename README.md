@@ -10,6 +10,13 @@ se normalizan y almacenan separadas de los movimientos financieros.
 
 ## Ejecutar con Docker y Kafka
 
+Para la exposición, ejecutar `scripts/EXPO-Iniciar.cmd`: prepara un proyecto
+Docker separado llamado `finanzen-expo` en el puerto 18080 y abre los recursos
+del recorrido. `scripts/EXPO-Pruebas.cmd` ofrece pruebas cloud, Pytest, Gherkin y
+demostraciones de integridad, disponibilidad y adaptadores. Las fallas se
+ejecutan únicamente contra ese proyecto local de ensayo.
+[Guion y resultados verificados](https://github.com/1ASI0657-2620-9199/report/tree/main/evidencias/exposicion).
+
 Aplicación pública en Azure: **https://finanzen-2620-9199.eastus2.cloudapp.azure.com/**.
 El despliegue ejecuta las cuatro APIs y Kafka en contenedores separados.
 [Configuración Azure y operación](deploy/azure/README.md).
