@@ -1,0 +1,634 @@
+{
+  "info": {
+    "name": "FinanZen - Cloud Evidence Sprint 2 y 3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar en orden con baseUrl HTTPS. Cada recorrido utiliza una identidad nueva. Las consultas 07 y 08 esperan la consistencia eventual en Collection Runner. Evidencia: presupuesto 90 %, delivered, dispositivo activo, 1500 Wh a 1.5 kWh y duplicado ignorado."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Salud financial",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/services/financial/health"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const base = String(pm.variables.get('baseUrl') || '').replace(/\\/+$/, '');",
+              "if (!base.startsWith('https://') && pm.variables.get('allowLocalValidation') !== 'true') {",
+              "  throw new Error('Configure baseUrl con la URL HTTPS del despliegue cloud.');",
+              "}",
+              "const run = pm.variables.replaceIn('{{$guid}}');",
+              "const now = new Date();",
+              "pm.collectionVariables.set('runId', run);",
+              "pm.collectionVariables.set('userId', 'evidence-' + run);",
+              "pm.collectionVariables.set('readingId', 'reading-' + run);",
+              "pm.collectionVariables.set('month', now.toISOString().slice(0, 7));",
+              "pm.collectionVariables.set('occurredAt', now.toISOString());",
+              "pm.collectionVariables.set('budgetPolls', '0');",
+              "pm.collectionVariables.set('notificationPolls', '0');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 y trabajadores Kafka activos', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('ok');",
+              "  pm.expect(body.transport).to.eql('kafka');",
+              "  pm.expect(Object.keys(body.workers).length).to.be.above(0);",
+              "  pm.expect(Object.values(body.workers).every(Boolean)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Salud budgets",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/services/budgets/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 y trabajadores Kafka activos', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('ok');",
+              "  pm.expect(body.transport).to.eql('kafka');",
+              "  pm.expect(Object.keys(body.workers).length).to.be.above(0);",
+              "  pm.expect(Object.values(body.workers).every(Boolean)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Salud notifications",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/services/notifications/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 y trabajadores Kafka activos', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('ok');",
+              "  pm.expect(body.transport).to.eql('kafka');",
+              "  pm.expect(Object.keys(body.workers).length).to.be.above(0);",
+              "  pm.expect(Object.values(body.workers).every(Boolean)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Salud devices",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/services/devices/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 y trabajadores Kafka activos', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('ok');",
+              "  pm.expect(body.transport).to.eql('kafka');",
+              "  pm.expect(Object.keys(body.workers).length).to.be.above(0);",
+              "  pm.expect(Object.values(body.workers).every(Boolean)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Crear presupuesto al 90 por ciento",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/budgets",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category\": \"food\",\n  \"month\": \"{{month}}\",\n  \"currency\": \"PEN\",\n  \"limit_amount\": \"100.00\",\n  \"alert_threshold\": 90\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(201);",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('budgetId', body.id);",
+              "pm.test('Presupuesto de 100 PEN con umbral 90', () => {",
+              "  pm.expect(Number(body.limit_amount)).to.eql(100);",
+              "  pm.expect(body.alert_threshold).to.eql(90);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Registrar gasto de 90 PEN",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "expense-{{runId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/transactions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_id\": \"cash-account\",\n  \"type\": \"expense\",\n  \"amount\": \"90.00\",\n  \"currency\": \"PEN\",\n  \"category\": \"food\",\n  \"occurred_at\": \"{{occurredAt}}\",\n  \"description\": \"Prueba de presupuesto al 90 %\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Movimiento creado', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('transactionId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Presupuesto actualizado al 90 por ciento",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/budgets?month={{month}}&currency=PEN"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "const budget = pm.response.json().find(item => item.id === pm.collectionVariables.get('budgetId'));",
+              "const ready = budget && Number(budget.spent) === 90;",
+              "const count = Number(pm.collectionVariables.get('budgetPolls') || 0) + 1;",
+              "pm.collectionVariables.set('budgetPolls', String(count));",
+              "if (!ready && count < 60) { pm.execution.setNextRequest(pm.info.requestName); }",
+              "else {",
+              "  pm.test('spent 90, percentage 90 y near_limit', () => {",
+              "    pm.expect(ready).to.eql(true);",
+              "    pm.expect(Number(budget.percentage)).to.eql(90);",
+              "    pm.expect(budget.status).to.eql('near_limit');",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Notificacion de presupuesto delivered",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/notifications"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "const notification = pm.response.json().find(item => item.kind === 'budget' && item.metadata.budget_id === pm.collectionVariables.get('budgetId'));",
+              "const ready = notification && notification.status === 'delivered';",
+              "const count = Number(pm.collectionVariables.get('notificationPolls') || 0) + 1;",
+              "pm.collectionVariables.set('notificationPolls', String(count));",
+              "if (!ready && count < 60) { pm.execution.setNextRequest(pm.info.requestName); }",
+              "else {",
+              "  pm.test('Notificacion entregada para el umbral 90', () => {",
+              "    pm.expect(ready).to.eql(true);",
+              "    pm.expect(notification.metadata.threshold).to.eql(90);",
+              "    pm.expect(notification.delivered_at).to.be.a('string');",
+              "  });",
+              "  if (ready) pm.collectionVariables.set('notificationId', notification.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Repetir movimiento sin duplicarlo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "expense-{{runId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/transactions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_id\": \"cash-account\",\n  \"type\": \"expense\",\n  \"amount\": \"90.00\",\n  \"currency\": \"PEN\",\n  \"category\": \"food\",\n  \"occurred_at\": \"{{occurredAt}}\",\n  \"description\": \"Prueba de presupuesto al 90 %\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200, mismo id e Idempotent-Replayed true', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('transactionId'));",
+              "  pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Crear dispositivo activo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/devices",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Medidor para evidencia cloud\",\n  \"source\": \"simulator\",\n  \"monthly_limit_kwh\": \"10\",\n  \"tariff_per_kwh\": \"0.75\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(201);",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('deviceId', body.id);",
+              "pm.test('Dispositivo activo', () => pm.expect(body.active).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Enviar 1500 Wh y recibir 1.5 kWh",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/devices/{{deviceId}}/simulate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reading_id\": \"{{readingId}}\",\n  \"value\": \"1500\",\n  \"unit\": \"Wh\",\n  \"occurred_at\": \"{{occurredAt}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(201);",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('readingDatabaseId', body.id);",
+              "pm.test('1500 Wh normalizados a 1.5 kWh', () => {",
+              "  pm.expect(Number(body.raw_value)).to.eql(1500);",
+              "  pm.expect(body.raw_unit).to.eql('Wh');",
+              "  pm.expect(Number(body.value)).to.eql(1.5);",
+              "  pm.expect(body.unit).to.eql('kWh');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Reenviar lectura duplicada",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/devices/{{deviceId}}/simulate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reading_id\": \"{{readingId}}\",\n  \"value\": \"1500\",\n  \"unit\": \"Wh\",\n  \"occurred_at\": \"{{occurredAt}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicado ignorado: HTTP 200 y mismo id', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true');",
+              "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('readingDatabaseId'));",
+              "  pm.expect(Number(pm.response.json().value)).to.eql(1.5);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Consumo 1.5 kWh con una lectura unica",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/devices/{{deviceId}}/consumption?month={{month}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El reenvio no suma consumo ni lecturas', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().reading_count).to.eql(1);",
+              "  pm.expect(Number(pm.response.json().kwh)).to.eql(1.5);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Dispositivo activo y una lectura",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/devices/{{deviceId}}/sync-status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('active true y reading_count 1', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().active).to.eql(true);",
+              "  pm.expect(pm.response.json().reading_count).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Historial normalizado sin duplicados",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/devices/{{deviceId}}/readings?month={{month}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Una sola lectura con raw 1500 Wh y value 1.5 kWh', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const rows = pm.response.json();",
+              "  pm.expect(rows.length).to.eql(1);",
+              "  pm.expect(Number(rows[0].raw_value)).to.eql(1500);",
+              "  pm.expect(Number(rows[0].value)).to.eql(1.5);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Telemetria no crea una transaccion financiera",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/summary?month={{month}}&currency=PEN"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Solo existe el gasto financiero explicito de 90 PEN', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().transaction_count).to.eql(1);",
+              "  pm.expect(Number(pm.response.json().expenses)).to.eql(90);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Una notificacion entregada sin duplicados",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/notifications"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Una notificacion de presupuesto delivered', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const rows = pm.response.json();",
+              "  pm.expect(rows.length).to.eql(1);",
+              "  pm.expect(rows[0].status).to.eql('delivered');",
+              "  pm.expect(rows[0].metadata.threshold).to.eql(90);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

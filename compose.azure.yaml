@@ -1,0 +1,21 @@
+services:
+  https:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      FINANZEN_DOMAIN: ${FINANZEN_DOMAIN:?Set the Azure public DNS name}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/azure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - https-data:/data
+      - https-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [finanzen]
+
+volumes:
+  https-data:
+  https-config:
